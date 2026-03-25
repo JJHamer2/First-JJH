@@ -1,0 +1,42 @@
+echo "# First-JJH" >> README.md
+git init
+git add README.md
+git commit -m "first commit"
+git branch -M main
+git remote add origin https://github.com/JJHamer2/First-JJH.git
+git push -u origin main
+
+text_sensor:
+  - platform: homeassistant
+    id: garage_door_state
+    name: "Garage Door State"
+    entity_id: cover.ENTITY_ID_OF_COVER_DOOR
+    internal: True
+
+font:
+  - file: "arial.ttf"
+    id: my_font
+    size: 18
+
+i2c:
+  sda: D1
+  scl: D2
+  frequency: 800kHz
+
+display:
+  - platform: ssd1306_i2c
+    model: "SSD1306 128x64"
+    reset_pin: D0
+    rotation: 180
+    address: 0x3C
+    lambda: |-
+      const char* state = id(garage_door_state).state.c_str();
+      it.printf(64, 0, id(my_font), TextAlign::TOP_CENTER, "Garage Door:");
+      if (!strcmp("closed", state)) {
+        it.printf(64, 20, id(my_font), TextAlign::CENTER_HORIZONTAL, "%s", "CLOSED");
+      } else if (!strcmp("open", state)) {
+        it.printf(64, 44, id(my_font), TextAlign::CENTER_HORIZONTAL, "%s", "OPEN");
+      }
+      else {
+        it.printf(64, 44, id(my_font), TextAlign::CENTER_HORIZONTAL, "%s", state);
+      }
