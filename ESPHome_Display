@@ -1,0 +1,140 @@
+# turn on led on pin 25,27,14  entitiy switch
+# Push Button switch pin 33
+# Pin 26 is beeper
+# edited 12-14-2024, 12-22-2024
+# Added display with HA Date & Time, out temp, Co2.  3 pages 3-28-2026
+# Added 3 led boxtop with Blue-Red-Green  3-28-2026
+
+substitutions:
+  name: esphome-web-de486c
+  friendly_name: ESPHome Web de486c
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2024.6.0
+  name_add_mac_suffix: false
+  project:
+    name: esphome.web
+    version: dev
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+# Enable logging
+logger:
+
+# Enable Home Assistant API
+api:
+
+# Allow Over-The-Air updates
+ota:
+- platform: esphome
+
+# Allow provisioning Wi-Fi via serial
+improv_serial:
+
+wifi:
+  # Set up a wifi access point
+  ap: {}
+
+# In combination with the `ap` this allows the user
+# to provision wifi credentials to the device via WiFi AP.
+captive_portal:
+
+binary_sensor:
+- platform: gpio
+  name: "Button 33"
+  id: test_sensor_a
+  pin:
+    number: 33
+    inverted: true
+    mode:
+      input: true
+      pullup: true
+
+text_sensor:
+  - platform: homeassistant
+    entity_id: sensor.i_9psl_carbon_dioxide
+    id: carbon_dioxide
+    
+sensor:
+  - platform: homeassistant
+    entity_id: sensor.gardoors_temperature
+    id: workshop_temp
+  - platform: homeassistant
+    entity_id: sensor.o_1pst_temperature
+    id: outdoortemp  
+
+light:
+  - platform: binary
+    name: "LED1"
+    output: light_output1
+  - platform: binary
+    name: "LED2"
+    output: light_output2
+  - platform: binary
+    name: "LED3"
+    output: light_output3
+  - platform: binary
+    name: "Beeper"
+    output: beeper1
+# 25 is Blue 27 is Red 14 is Green
+output:
+  - id: light_output1
+    platform: gpio
+    pin: 25
+  - id: light_output2
+    platform: gpio
+    pin: 27
+  - id: light_output3
+    platform: gpio
+    pin: 14
+  - id: beeper1
+    platform: gpio
+    pin: 26
+
+i2c:
+
+time:
+  - platform: homeassistant
+    id: my_time
+
+font:
+  - file: "arial.ttf"
+    id: my_font
+    size: 14
+  - file: "arial.ttf"
+    id: my_font2
+    size: 22
+  
+display:
+  - platform: ssd1306_i2c
+    model: "SSD1306 128x64"
+    rotation: 0
+    address: 0x3C
+    id: my_display
+    pages:
+      - id: page1
+        lambda: |-  # Temps & Co2 yellow 0-16, blue 17-64pixels x 128 wide
+          it.printf(0,0, id(my_font), "Out Temp: %.2f °f", id(outdoortemp).state);
+          it.printf(0,40, id(my_font), "Co2: %s ppm", id(carbon_dioxide).state.c_str());
+          it.printf(0,20, id(my_font), "WS Temp: %.2f °f", id(workshop_temp).state);
+          
+      - id: page2
+        lambda: |-   #day-date-time
+          it.strftime(0,40, id(my_font), "%H:%M %p", id(my_time).now());
+          it.strftime(0,20, id(my_font), "%m.%d.%Y", id(my_time).now());
+          it.strftime(0,0, id(my_font), "%A", id(my_time).now());
+      - id: page3
+        lambda: |-  # month, day, year
+          it.strftime(0,20, id(my_font2), "%m.%d.%Y", id(my_time).now());
+          
+interval:
+  - interval: 4s
+    then:
+      - display.page.show_next: my_display
+      - component.update: my_display
+      
